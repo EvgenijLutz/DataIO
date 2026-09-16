@@ -69,39 +69,6 @@ public enum JSONValue: Codable, Sendable {
 }
 
 
-// MARK: Extension
-
-/// JSON object with extension-specific objects.
-///
-/// Additional properties are allowed.
-public struct GLTFExtension: Sendable, Codable {
-    public var foo: String?
-    
-    public init(from decoder: any Decoder) throws {
-        //
-    }
-    
-    public enum CodingKeys: CodingKey {
-        case foo
-    }
-    
-    public func encode(to encoder: any Encoder) throws {
-        //var container = encoder.container(keyedBy: CodingKeys.self)
-        //try container.encodeIfPresent(self.foo, forKey: .foo)
-    }
-}
-
-
-// MARK: Extra
-
-/// Application-specific data.
-///
-/// Although `extras` **MAY** have any type, it is common for applications to store and access custom data as key/value pairs. Therefore, `extras` **SHOULD** be a JSON object rather than a primitive value for best portability.
-public struct GLTFExtra: Sendable, Codable {
-    public var foo: String?
-}
-
-
 // MARK: Accessors
 
 public enum GLTFComponentType: Int, Codable, Sendable {
@@ -149,10 +116,14 @@ public struct GLTFAccessorSparseIndices: Sendable, Codable {
     
     
     /// JSON object with extension-specific objects.
+    ///
+    /// Additional properties are allowed.
     public var extensions: JSONValue?
     
     
     /// Application-specific data.
+    ///
+    /// Although `extras` **MAY** have any type, it is common for applications to store and access custom data as key/value pairs. Therefore, `extras` **SHOULD** be a JSON object rather than a primitive
     public var extras: JSONValue?
     
     
@@ -1644,74 +1615,18 @@ fileprivate extension Data {
 }
 
 
-//fileprivate struct DataReader {
-//    private let data: Data
-//    private(set) var offset: Int = 0
-//    
-//    
-//    public init(_ data: Data) {
-//        self.data = data
-//    }
-//    
-//    
-//    mutating func read<SomeType>() throws -> SomeType {
-//        let length = MemoryLayout<SomeType>.size
-//        guard length > 0 else {
-//            throw GLTFError.other("Strange data size")
+//extension Data {
+//    mutating func alignSize(to alignment: Int = 4) {
+//        let dataLength = count
+//        if dataLength % alignment != 0 {
+//            let paddingLength = alignment - (dataLength % alignment)
+//            append(contentsOf: Array(repeating: 0, count: paddingLength))
 //        }
-//        
-//        let endIndex = offset + length
-//        guard offset >= 0 && endIndex <= data.count else {
-//            throw GLTFError.other("Index out of range")
-//        }
-//        
-//        let value = try data[data.startIndex.advanced(by: offset) ..< data.startIndex.advanced(by: endIndex)].withUnsafeBytes {
-//            guard let value = $0.baseAddress?.loadUnaligned(as: SomeType.self) else {
-//                throw GLTFError.other("Unwrap memory error")
-//            }
-//            
-//            return value
-//        }
-//        
-//        offset = endIndex
-//        return value
-//    }
-//    
-//    
-//    mutating func readData<Integer: BinaryInteger>(ofLength length: Integer) throws -> Data {
-//        guard length >= 0 else {
-//            throw GLTFError.other("Strange data size")
-//        }
-//        
-//        if length == 0 {
-//            return Data()
-//        }
-//        
-//        let endIndex = offset + Int(length)
-//        guard offset >= 0 && endIndex <= data.count else {
-//            throw GLTFError.other("Index out of range")
-//        }
-//        
-//        let value = data[data.startIndex.advanced(by: offset) ..< data.startIndex.advanced(by: endIndex)]
-//        
-//        offset = endIndex
-//        return value
 //    }
 //}
 
 
-extension Data {
-    mutating func alignSize(to alignment: Int = 4) {
-        let dataLength = count
-        if dataLength % alignment != 0 {
-            let paddingLength = alignment - (dataLength % alignment)
-            append(contentsOf: Array(repeating: 0, count: paddingLength))
-        }
-    }
-}
-
-
-public func alignValue(_ value: Int, to alignment: Int = 4) -> Int {
+func alignValue(_ value: Int, to alignment: Int = 4) -> Int {
     if value % alignment != 0 {
         let padding = alignment - (value % alignment)
         return value + padding
