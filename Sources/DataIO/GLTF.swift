@@ -205,7 +205,7 @@ public struct GLTFAccessor: Sendable, Codable {
     /// The index of the buffer view.
     ///
     /// When undefined, the accessor **MUST** be initialized with zeros; sparse property or extensions **MAY** override zeros with actual values.
-    public var bufferView: Int
+    public var bufferView: Int?
     
     
     /// The offset relative to the start of the buffer view in bytes.
@@ -268,7 +268,7 @@ public struct GLTFAccessor: Sendable, Codable {
     public var extras: JSONValue?
     
     
-    public init(bufferView: Int, byteOffset: Int? = nil, componentType: GLTFComponentType, normalized: Bool? = nil, count: Int, type: GLTFAccessorType, max: [Float]? = nil, min: [Float]? = nil, sparse: GLTFAccessorSparse? = nil, name: String? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
+    public init(bufferView: Int?, byteOffset: Int? = nil, componentType: GLTFComponentType, normalized: Bool? = nil, count: Int, type: GLTFAccessorType, max: [Float]? = nil, min: [Float]? = nil, sparse: GLTFAccessorSparse? = nil, name: String? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
         self.bufferView = bufferView
         self.byteOffset = byteOffset
         self.componentType = componentType
@@ -898,7 +898,7 @@ public struct GLTFNormalTextureInfo: Sendable, Codable {
     /// The scalar parameter applied to each normal vector of the texture.
     ///
     /// This value scales the normal vector in X and Y directions using the formula: `scaledNormal = normalize<sampled normal texture value> * 2.0 - 1.0) * vec3(<normal scale>, <normal scale>, 1.0`.
-    public var scale: Int? // = 1
+    public var scale: Float? // = 1
     
     
     /// JSON object with extension-specific objects.
@@ -909,7 +909,7 @@ public struct GLTFNormalTextureInfo: Sendable, Codable {
     public var extras: JSONValue?
     
     
-    public init(index: Int, texCoord: Int? = nil, scale: Int? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
+    public init(index: Int, texCoord: Int? = nil, scale: Float? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
         self.index = index
         self.texCoord = texCoord
         self.scale = scale
@@ -936,7 +936,7 @@ public struct GLTFOcclusionTextureInfo: Sendable, Codable {
     /// A scalar parameter controlling the amount of occlusion applied.
     ///
     /// A value of `0.0` means no occlusion. A value of `1.0` means full occlusion. This value affects the final occlusion value as: `1.0 + strength * (<sampled occlusion texture value> - 1.0)`.
-    public var strength: Int? // = 1
+    public var strength: Float? // = 1
     
     
     /// JSON object with extension-specific objects.
@@ -947,7 +947,7 @@ public struct GLTFOcclusionTextureInfo: Sendable, Codable {
     public var extras: JSONValue?
     
     
-    public init(index: Int, texCoord: Int? = nil, strength: Int? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
+    public init(index: Int, texCoord: Int? = nil, strength: Float? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
         self.index = index
         self.texCoord = texCoord
         self.strength = strength
@@ -1652,6 +1652,23 @@ public struct GLTFLibrary: Sendable {
     
     
     public static func from(_ url: URL) async throws -> GLTFLibrary {
+        if url.lastPathComponent.lowercased().hasSuffix(".gltf") {
+            let jsonData = try Data(contentsOf: url)
+            let gltf = try await GLTF.from(jsonData)
+            var binaryChunks = [Data]()
+            if let chunkInfo = gltf.buffers?.first, let uri = chunkInfo.uri {
+                let chunkURL: URL
+                if #available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *) {
+                    chunkURL = url.deletingLastPathComponent().appending(component: uri)
+                } else {
+                    chunkURL = url.deletingLastPathComponent().appendingPathComponent(uri, isDirectory: false)
+                }
+                let chunk = try Data(contentsOf: chunkURL)
+                binaryChunks.append(chunk)
+            }
+            return GLTFLibrary(gltf: gltf, binaryChunks: binaryChunks)
+        }
+        
         let data = try Data(contentsOf: url)
         return try await from(data)
     }
