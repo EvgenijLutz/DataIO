@@ -20,7 +20,7 @@ public enum GLTFError: Error {
 
 // MARK: JSON value
 
-public enum JSONValue: Codable, Sendable {
+public enum JSONValue: Codable, Sendable, Equatable {
     case string(String)
     case number(Double)
     case bool(Bool)
@@ -71,31 +71,153 @@ public enum JSONValue: Codable, Sendable {
 
 // MARK: Accessors
 
-public enum GLTFComponentType: Int, Codable, Sendable {
-    case byte = 5120
-    case unsignedByte = 5121
-    case short = 5122
-    case unsignedShort = 5123
-    case unsignedInt = 5125
-    case float = 5126
+public enum GLTFComponentType: Codable, Sendable, Hashable, RawRepresentable {
+    case byte
+    case unsignedByte
+    case short
+    case unsignedShort
+    case unsignedInt
+    case float
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 5120: self = .byte
+        case 5121: self = .unsignedByte
+        case 5122: self = .short
+        case 5123: self = .unsignedShort
+        case 5125: self = .unsignedInt
+        case 5126: self = .float
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .byte: return 5120
+        case .unsignedByte: return 5121
+        case .short: return 5122
+        case .unsignedShort: return 5123
+        case .unsignedInt: return 5125
+        case .float: return 5126
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFComponentType(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
-public enum GLTFAccessorType: String, Codable, Sendable {
-    case scalar = "SCALAR"
-    case vec2 = "VEC2"
-    case vec3 = "VEC3"
-    case vec4 = "VEC4"
-    case mat2 = "MAT2"
-    case mat3 = "MAT3"
-    case mat4 = "MAT4"
+public enum GLTFAccessorType: Codable, Sendable, Hashable, RawRepresentable {
+    case scalar
+    case vec2
+    case vec3
+    case vec4
+    case mat2
+    case mat3
+    case mat4
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(String)
+    
+    
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "SCALAR": self = .scalar
+        case "VEC2": self = .vec2
+        case "VEC3": self = .vec3
+        case "VEC4": self = .vec4
+        case "MAT2": self = .mat2
+        case "MAT3": self = .mat3
+        case "MAT4": self = .mat4
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: String {
+        switch self {
+        case .scalar: return "SCALAR"
+        case .vec2: return "VEC2"
+        case .vec3: return "VEC3"
+        case .vec4: return "VEC4"
+        case .mat2: return "MAT2"
+        case .mat3: return "MAT3"
+        case .mat4: return "MAT4"
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        self = GLTFAccessorType(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
-public enum GLTFAccessorSparseIndexComponentType: Int, Codable, Sendable {
-    case unsignedByte = 5121
-    case unsignedShort = 5123
-    case unsignedInt = 5125
+public enum GLTFAccessorSparseIndexComponentType: Codable, Sendable, Hashable, RawRepresentable {
+    case unsignedByte
+    case unsignedShort
+    case unsignedInt
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 5121: self = .unsignedByte
+        case 5123: self = .unsignedShort
+        case 5125: self = .unsignedInt
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .unsignedByte: return 5121
+        case .unsignedShort: return 5123
+        case .unsignedInt: return 5125
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFAccessorSparseIndexComponentType(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -239,7 +361,7 @@ public struct GLTFAccessor: Sendable, Codable {
     /// Array elements **MUST** be treated as having the same data type as accessor’s `componentType`. Both `min` and `max` arrays have the same length. The length is determined by the value of the type property; it can be 1, 2, 3, 4, 9, or 16.
     ///
     /// `normalized` property has no effect on array values: they always correspond to the actual values stored in the buffer. When the accessor is sparse, this property **MUST** contain maximum values of accessor data with sparse substitution applied.
-    public var max: [Float]?
+    public var max: [Double]?
     
     
     /// Minimum value of each component in this accessor.
@@ -247,7 +369,7 @@ public struct GLTFAccessor: Sendable, Codable {
     /// Array elements **MUST** be treated as having the same data type as accessor’s `componentType`. Both `min` and `max` arrays have the same length. The length is determined by the value of the type property; it can be 1, 2, 3, 4, 9, or 16.
     ///
     /// `normalized` property has no effect on array values: they always correspond to the actual values stored in the buffer. When the accessor is sparse, this property **MUST** contain minimum values of accessor data with sparse substitution applied.
-    public var min: [Float]?
+    public var min: [Double]?
     
     
     /// Sparse storage of elements that deviate from their initialization value.
@@ -268,7 +390,7 @@ public struct GLTFAccessor: Sendable, Codable {
     public var extras: JSONValue?
     
     
-    public init(bufferView: Int?, byteOffset: Int? = nil, componentType: GLTFComponentType, normalized: Bool? = nil, count: Int, type: GLTFAccessorType, max: [Float]? = nil, min: [Float]? = nil, sparse: GLTFAccessorSparse? = nil, name: String? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
+    public init(bufferView: Int?, byteOffset: Int? = nil, componentType: GLTFComponentType, normalized: Bool? = nil, count: Int, type: GLTFAccessorType, max: [Double]? = nil, min: [Double]? = nil, sparse: GLTFAccessorSparse? = nil, name: String? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
         self.bufferView = bufferView
         self.byteOffset = byteOffset
         self.componentType = componentType
@@ -287,11 +409,49 @@ public struct GLTFAccessor: Sendable, Codable {
 
 // MARK: Animaitons
 
-public enum GLTFTargetPath: String, Codable, Sendable {
-    case translation = "translation"
-    case rotation = "rotation"
-    case scale = "scale"
-    case weights = "weights"
+public enum GLTFTargetPath: Codable, Sendable, Hashable, RawRepresentable {
+    case translation
+    case rotation
+    case scale
+    case weights
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(String)
+    
+    
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "translation": self = .translation
+        case "rotation": self = .rotation
+        case "scale": self = .scale
+        case "weights": self = .weights
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: String {
+        switch self {
+        case .translation: return "translation"
+        case .rotation: return "rotation"
+        case .scale: return "scale"
+        case .weights: return "weights"
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        self = GLTFTargetPath(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -317,9 +477,17 @@ public struct GLTFChannelTarget: Sendable, Codable {
     public var path: GLTFTargetPath
     
     
-    public init(node: Int? = nil, path: GLTFTargetPath) {
+    public var extensions: JSONValue?
+    
+    
+    public var extras: JSONValue?
+    
+    
+    public init(node: Int? = nil, path: GLTFTargetPath, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
         self.node = node
         self.path = path
+        self.extensions = extensions
+        self.extras = extras
     }
 }
 
@@ -356,15 +524,51 @@ public struct GLTFChannel: Sendable, Codable {
 
 
 /// Interpolation algorithm.
-public enum GLTFInterpolation: String, Codable, Sendable {
+public enum GLTFInterpolation: Codable, Sendable, Hashable, RawRepresentable {
     /// The animated values remain constant to the output of the first keyframe, until the next keyframe. The number of output elements **MUST** equal the number of input elements.
-    case step = "STEP"
+    case step
     
     /// The animated values are linearly interpolated between keyframes. When targeting a rotation, spherical linear interpolation (slerp) **SHOULD** be used to interpolate quaternions. The number of output elements **MUST** equal the number of input elements.
-    case linear = "LINEAR"
+    case linear
     
     /// The animation’s interpolation is computed using a cubic spline with specified tangents. The number of output elements **MUST** equal three times the number of input elements. For each input element, the output stores three elements, an in-tangent, a spline vertex, and an out-tangent. There **MUST** be at least two keyframes when using this interpolation.
-    case cubicSpline = "CUBICSPLINE"
+    case cubicSpline
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(String)
+    
+    
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "STEP": self = .step
+        case "LINEAR": self = .linear
+        case "CUBICSPLINE": self = .cubicSpline
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: String {
+        switch self {
+        case .step: return "STEP"
+        case .linear: return "LINEAR"
+        case .cubicSpline: return "CUBICSPLINE"
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        self = GLTFInterpolation(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -525,9 +729,43 @@ public struct GLTFBuffer: Sendable, Codable {
 // MARK: Buffer views
 
 /// The hint representing the intended GPU buffer type to use with this buffer view.
-public enum GLTFBufferViewTarget: Int, Codable, Sendable {
-    case arrayBuffer = 34962
-    case elementArrayBuffer = 34963
+public enum GLTFBufferViewTarget: Codable, Sendable, Hashable, RawRepresentable {
+    case arrayBuffer
+    case elementArrayBuffer
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 34962: self = .arrayBuffer
+        case 34963: self = .elementArrayBuffer
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .arrayBuffer: return 34962
+        case .elementArrayBuffer: return 34963
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFBufferViewTarget(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -588,9 +826,43 @@ public struct GLTFBufferView: Sendable, Codable {
 
 // MARK: Cameras
 
-public enum GLTFCameraType: String, Codable, Sendable {
+public enum GLTFCameraType: Codable, Sendable, Hashable, RawRepresentable {
     case perspective
     case orthographic
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(String)
+    
+    
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "perspective": self = .perspective
+        case "orthographic": self = .orthographic
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: String {
+        switch self {
+        case .perspective: return "perspective"
+        case .orthographic: return "orthographic"
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        self = GLTFCameraType(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -662,7 +934,7 @@ public struct GLTFPerspectiveCamera: Sendable, Codable {
     /// The floating-point distance to the far clipping plane.
     ///
     /// When defined, zfar **MUST** be greater than znear. If zfar is undefined, client implementations **SHOULD** use infinite projection matrix.
-    public var zfar: Float
+    public var zfar: Float?
     
     
     /// The floating-point distance to the near clipping plane.
@@ -677,7 +949,7 @@ public struct GLTFPerspectiveCamera: Sendable, Codable {
     public var extras: JSONValue?
     
     
-    public init(aspectRatio: Float? = nil, yfov: Float, zfar: Float, znear: Float, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
+    public init(aspectRatio: Float? = nil, yfov: Float, zfar: Float? = nil, znear: Float, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
         self.aspectRatio = aspectRatio
         self.yfov = yfov
         self.zfar = zfar
@@ -957,17 +1229,53 @@ public struct GLTFOcclusionTextureInfo: Sendable, Codable {
 }
 
 
-public enum GLTFMaterialAlphaMode: String, Codable, Sendable {
+public enum GLTFMaterialAlphaMode: Codable, Sendable, Hashable, RawRepresentable {
     /// The alpha value is ignored, and the rendered output is fully opaque.
-    case opaque = "OPAQUE"
+    case opaque
     
     
     /// The rendered output is either fully opaque or fully transparent depending on the alpha value and the specified alphaCutoff value; the exact appearance of the edges **MAY** be subject to implementation-specific techniques such as “Alpha-to-Coverage”.
-    case mask = "MASK"
+    case mask
     
     
     /// The alpha value is used to composite the source and destination areas. The rendered output is combined with the background using the normal painting operation (i.e. the Porter and Duff over operator).
-    case blend = "BLEND"
+    case blend
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(String)
+    
+    
+    public init?(rawValue: String) {
+        switch rawValue {
+        case "OPAQUE": self = .opaque
+        case "MASK": self = .mask
+        case "BLEND": self = .blend
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: String {
+        switch self {
+        case .opaque: return "OPAQUE"
+        case .mask: return "MASK"
+        case .blend: return "BLEND"
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(String.self)
+        self = GLTFMaterialAlphaMode(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -1055,14 +1363,58 @@ public struct GLTFMaterial: Sendable, Codable {
 
 // MARK: Meshes
 
-public enum GLTFMeshPrimitiveTopologyMode: Int, Codable, Sendable {
-    case points = 0
-    case lines = 1
-    case lineLoop = 2
-    case lineStrip = 3
-    case triangles = 4
-    case triangleStrip = 5
-    case triangleFan = 6
+public enum GLTFMeshPrimitiveTopologyMode: Codable, Sendable, Hashable, RawRepresentable {
+    case points
+    case lines
+    case lineLoop
+    case lineStrip
+    case triangles
+    case triangleStrip
+    case triangleFan
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 0: self = .points
+        case 1: self = .lines
+        case 2: self = .lineLoop
+        case 3: self = .lineStrip
+        case 4: self = .triangles
+        case 5: self = .triangleStrip
+        case 6: self = .triangleFan
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .points: return 0
+        case .lines: return 1
+        case .lineLoop: return 2
+        case .lineStrip: return 3
+        case .triangles: return 4
+        case .triangleStrip: return 5
+        case .triangleFan: return 6
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFMeshPrimitiveTopologyMode(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 /// Mesh Primitive
@@ -1099,9 +1451,8 @@ public struct GLTFMeshPrimitive: Sendable, Codable {
     public var mode: GLTFMeshPrimitiveTopologyMode? // = .triangles
     
     
-    // TODO: Check if it's okay to use dictionary as a json object just like attributes
-    // /// An array of morph targets.
-    // var targets: [String : Int]?
+    /// An array of morph targets, each mapping attribute semantics to accessor indices.
+    public var targets: [[String : Int]]?
     
     
     /// JSON object with extension-specific objects.
@@ -1112,11 +1463,20 @@ public struct GLTFMeshPrimitive: Sendable, Codable {
     public var extras: JSONValue?
     
     
-    public init(attributes: [String : Int], indices: Int? = nil, material: Int? = nil, mode: GLTFMeshPrimitiveTopologyMode? = nil, extensions: JSONValue? = nil, extras: JSONValue? = nil) {
+    public init(
+        attributes: [String : Int],
+        indices: Int? = nil,
+        material: Int? = nil,
+        mode: GLTFMeshPrimitiveTopologyMode? = nil,
+        targets: [[String : Int]]? = nil,
+        extensions: JSONValue? = nil,
+        extras: JSONValue? = nil
+    ) {
         self.attributes = attributes
         self.indices = indices
         self.material = material
         self.mode = mode
+        self.targets = targets
         self.extensions = extensions
         self.extras = extras
     }
@@ -1246,24 +1606,136 @@ public struct GLTFNode: Sendable, Codable {
 
 // MARK: Samplers
 
-public enum GLTFTextureMagFilterMode: Int, Codable, Sendable {
-    case nearest = 9728
-    case linear = 9729
+public enum GLTFTextureMagFilterMode: Codable, Sendable, Hashable, RawRepresentable {
+    case nearest
+    case linear
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 9728: self = .nearest
+        case 9729: self = .linear
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .nearest: return 9728
+        case .linear: return 9729
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFTextureMagFilterMode(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
-public enum GLTFTextureMinFilterMode: Int, Codable, Sendable {
-    case nearest = 9728
-    case linear = 9729
-    case nearestMipmapNearest = 9984
-    case linearMipmapNearest = 9985
-    case nearestMipmapLinear = 9986
-    case linearMipmapLinear = 9987
+public enum GLTFTextureMinFilterMode: Codable, Sendable, Hashable, RawRepresentable {
+    case nearest
+    case linear
+    case nearestMipmapNearest
+    case linearMipmapNearest
+    case nearestMipmapLinear
+    case linearMipmapLinear
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 9728: self = .nearest
+        case 9729: self = .linear
+        case 9984: self = .nearestMipmapNearest
+        case 9985: self = .linearMipmapNearest
+        case 9986: self = .nearestMipmapLinear
+        case 9987: self = .linearMipmapLinear
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .nearest: return 9728
+        case .linear: return 9729
+        case .nearestMipmapNearest: return 9984
+        case .linearMipmapNearest: return 9985
+        case .nearestMipmapLinear: return 9986
+        case .linearMipmapLinear: return 9987
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFTextureMinFilterMode(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
-public enum GLTFTextureWrapMode: Int, Codable, Sendable {
-    case clampToEdge = 33071
-    case mirroredRepeat = 33648
-    case repeatPattern = 10497
+public enum GLTFTextureWrapMode: Codable, Sendable, Hashable, RawRepresentable {
+    case clampToEdge
+    case mirroredRepeat
+    case repeatPattern
+    
+    /// An extension-defined value that is preserved without interpreting it.
+    case custom(Int)
+    
+    
+    public init?(rawValue: Int) {
+        switch rawValue {
+        case 33071: self = .clampToEdge
+        case 33648: self = .mirroredRepeat
+        case 10497: self = .repeatPattern
+        default: self = .custom(rawValue)
+        }
+    }
+    
+    
+    public var rawValue: Int {
+        switch self {
+        case .clampToEdge: return 33071
+        case .mirroredRepeat: return 33648
+        case .repeatPattern: return 10497
+        case .custom(let value): return value
+        }
+    }
+    
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let rawValue = try container.decode(Int.self)
+        self = GLTFTextureWrapMode(rawValue: rawValue) ?? .custom(rawValue)
+    }
+    
+    
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
 }
 
 
@@ -1577,7 +2049,7 @@ public struct GLTF: Sendable, Codable {
         // Text JSON
         if url.pathExtension.lowercased() == "gltf" {
             let data = try Data(contentsOf: url)
-            return try JSONDecoder().decode(GLTF.self, from: data)
+            return try await from(data)
         }
         
         // Binary
@@ -1588,8 +2060,9 @@ public struct GLTF: Sendable, Codable {
     }
     
     
-    static func from(_ data: Data) async throws -> GLTF {
-        try JSONDecoder().decode(GLTF.self, from: data)
+    public static func from(_ data: Data) async throws -> GLTF {
+        try validate(data)
+        return try JSONDecoder().decode(GLTF.self, from: data)
     }
 }
 
@@ -1607,8 +2080,8 @@ public struct GLTFData: Sendable {
 
 
 fileprivate extension Data {
-    mutating func write<SomeType: BinaryInteger>(_ value: SomeType) {
-        withUnsafePointer(to: value) { pointer in
+    mutating func write<SomeType: FixedWidthInteger>(_ value: SomeType) {
+        withUnsafePointer(to: value.littleEndian) { pointer in
             append(Data(bytes: pointer, count: MemoryLayout<SomeType>.size))
         }
     }
@@ -1652,36 +2125,90 @@ public struct GLTFLibrary: Sendable {
     
     
     public static func from(_ url: URL) async throws -> GLTFLibrary {
-        if url.lastPathComponent.lowercased().hasSuffix(".gltf") {
-            let jsonData = try Data(contentsOf: url)
-            let gltf = try await GLTF.from(jsonData)
-            var binaryChunks = [Data]()
-            if let chunkInfo = gltf.buffers?.first, let uri = chunkInfo.uri {
-                let chunkURL: URL
-                if #available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *) {
-                    chunkURL = url.deletingLastPathComponent().appending(component: uri)
-                } else {
-                    chunkURL = url.deletingLastPathComponent().appendingPathComponent(uri, isDirectory: false)
-                }
-                let chunk = try Data(contentsOf: chunkURL)
-                binaryChunks.append(chunk)
-            }
-            return GLTFLibrary(gltf: gltf, binaryChunks: binaryChunks)
+        var library: GLTFLibrary
+        if url.pathExtension.lowercased() == "gltf" {
+            library = GLTFLibrary(gltf: try await GLTF.from(Data(contentsOf: url)))
+        }
+        else {
+            library = try await from(Data(contentsOf: url))
         }
         
-        let data = try Data(contentsOf: url)
-        return try await from(data)
+        // Keep buffer order: URI buffers and the optional GLB buffer share one index space.
+        let embeddedChunk = library.binaryChunks.first
+        library.binaryChunks = []
+        for (index, buffer) in (library.gltf.buffers ?? []).enumerated() {
+            if let uri = buffer.uri {
+                let contents = try _loadBuffer(uri, relativeTo: url)
+                guard contents.count >= buffer.byteLength else {
+                    throw GLTFError.other("Buffer is shorter than its declared byteLength")
+                }
+                library.binaryChunks.append(contents)
+                library.data.append(GLTFData(url: uri, data: contents))
+            }
+            else if index == 0, let embeddedChunk {
+                library.binaryChunks.append(embeddedChunk)
+            }
+            else {
+                throw GLTFError.other("Buffer has neither a URI nor GLB binary data")
+            }
+        }
+        return library
     }
     
     
+    private static func _loadBuffer(_ uri: String, relativeTo url: URL) throws -> Data {
+        if uri.lowercased().hasPrefix("data:") {
+            guard let comma = uri.firstIndex(of: ",") else {
+                throw GLTFError.other("Invalid data URI")
+            }
+            let metadata = uri[..<comma]
+            let payload = uri[uri.index(after: comma)...]
+            if metadata.lowercased().hasSuffix(";base64") {
+                guard let decoded = String(payload).removingPercentEncoding,
+                      let contents = Data(base64Encoded: decoded) else {
+                    throw GLTFError.other("Invalid base64 buffer")
+                }
+                return contents
+            }
+            // Percent escapes represent bytes, including values that are not valid UTF-8.
+            var contents = Data()
+            let bytes = Array(payload.utf8)
+            var index = 0
+            while index < bytes.count {
+                if bytes[index] == 37 {
+                    guard index + 2 < bytes.count,
+                          let byte = UInt8(String(decoding: bytes[(index + 1)...(index + 2)], as: UTF8.self), radix: 16) else {
+                        throw GLTFError.other("Invalid data URI escaping")
+                    }
+                    contents.append(byte)
+                    index += 3
+                }
+                else {
+                    contents.append(bytes[index])
+                    index += 1
+                }
+            }
+            return contents
+        }
+        guard let resolvedURL = URL(string: uri, relativeTo: url.deletingLastPathComponent().appendingPathComponent("")) else {
+            throw GLTFError.other("Invalid buffer URI")
+        }
+        return try Data(contentsOf: resolvedURL.absoluteURL)
+    }
+    
+    
+
     public static func from(_ data: Data) async throws -> GLTFLibrary {
         var reader = DataReader(data)
         
         // GLB header
-        let magic: UInt32 = try reader.read()
-        let version: UInt32 = try reader.read()
+        let magic = UInt32(littleEndian: try reader.read())
+        let version = UInt32(littleEndian: try reader.read())
         // Total length of the Binary glTF, including header and all chunks, in bytes
-        let _: UInt32 = try reader.read()
+        let totalLength = UInt32(littleEndian: try reader.read())
+        guard Int(totalLength) == data.count else {
+            throw GLTFError.other("GLB length does not match the header")
+        }
         
         // Check magic number
         guard magic == 0x46546C67 else {
@@ -1694,15 +2221,18 @@ public struct GLTFLibrary: Sendable {
         }
         
         // JSON chunk data
-        let jsonChunkLength: UInt32 = try reader.read()
+        let jsonChunkLength = UInt32(littleEndian: try reader.read())
         
         // 0x4E4F534A: Structured JSON content
         // 0x004E4942: Binary buffer
-        let jsonChunkType: UInt32 = try reader.read()
+        let jsonChunkType = UInt32(littleEndian: try reader.read())
         guard jsonChunkType == 0x4E4F534A else {
             throw GLTFError.other("\"Structured JSON content\" chunk type (0x4E4F534A) was expected, received \(jsonChunkType) instead")
         }
         
+        guard jsonChunkLength % 4 == 0 else {
+            throw GLTFError.other("JSON chunk length must be aligned to four bytes")
+        }
         let jsonData: Data = try reader.readData(ofLength: jsonChunkLength)
         // Print JSON contents
         //if let string = String(data: jsonData, encoding: .utf8) {
@@ -1713,32 +2243,22 @@ public struct GLTFLibrary: Sendable {
         
         var binaryChunks = [Data]()
         
-        // Binary chunk data is optional
-        func readChunks(_ action: () throws -> Void) throws {
-#if false
-            // In case if there are more than one binary chunk
-            let numBuffers = gltf.buffers?.count ?? 0
-            for _ in 0 ..< numBuffers {
-                try action()
+        while reader.offset < reader.data.count {
+            let chunkLength = UInt32(littleEndian: try reader.read())
+            let chunkType = UInt32(littleEndian: try reader.read())
+            guard chunkLength % 4 == 0 else {
+                throw GLTFError.other("Chunk length must be aligned to four bytes")
             }
-#else
-            // According to the GLB specification, there may be only one binary chunk
-            if reader.offset < reader.data.count {
-                try action()
+            let chunkData = try reader.readData(ofLength: chunkLength)
+            if chunkType == 0x004E4942 {
+                guard binaryChunks.isEmpty else {
+                    throw GLTFError.other("GLB supports at most one BIN chunk")
+                }
+                binaryChunks.append(chunkData)
             }
-#endif
-        }
-        
-        try readChunks {
-            let chunkLength: UInt32 = try reader.read()
-            
-            let chunkType: UInt32 = try reader.read()
-            guard chunkType == 0x004E4942 else {
-                throw GLTFError.other("\"Binary buffer\" chunk type (0x004E4942) was expected, received \(chunkType) instead")
+            else if chunkType == 0x4E4F534A {
+                throw GLTFError.other("GLB supports exactly one JSON chunk")
             }
-            
-            let chunkData: Data = try reader.readData(ofLength: chunkLength)
-            binaryChunks.append(chunkData)
         }
         
         return GLTFLibrary(gltf: gltf, binaryChunks: binaryChunks)
@@ -1749,12 +2269,20 @@ public struct GLTFLibrary: Sendable {
     ///
     /// - Seealso: [Binary glTF Layout](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#binary-gltf-layout)
     public func exportToGLB() async throws -> Data {
+        try gltf.validate()
+        guard binaryChunks.count <= 1 else {
+            throw GLTFError.other("GLB supports at most one BIN chunk")
+        }
+        
         // Binary data
         var binaryData = Data()
         for chunk in binaryChunks {
             // 4 bytes of length
             do {
-                let length = UInt32(chunk.count)
+                guard chunk.count <= Int(UInt32.max) - 3 else {
+                    throw GLTFError.other("Binary chunk exceeds the maximum 32-bit length")
+                }
+                let length = UInt32(alignValue(chunk.count))
                 binaryData.write(length)
             }
             
@@ -1777,8 +2305,22 @@ public struct GLTFLibrary: Sendable {
         }
         
         
+        // A loaded URI buffer becomes the GLB-stored buffer on export.
+        var exportedGLTF = gltf
+        if let chunk = binaryChunks.first {
+            guard let buffer = gltf.buffers?.first,
+                  chunk.count >= buffer.byteLength,
+                  chunk.count - buffer.byteLength <= 3 else {
+                throw GLTFError.other("BIN data does not match the first buffer")
+            }
+            exportedGLTF.buffers?[0].uri = nil
+        }
+        else if gltf.buffers?.first?.uri == nil && gltf.buffers?.isEmpty == false {
+            throw GLTFError.other("Missing BIN data for the first buffer")
+        }
+        
         // JSON data
-        let jsonData = try JSONEncoder().encode(gltf)
+        let jsonData = try JSONEncoder().encode(exportedGLTF)
         let jsonDataPadding = alignValue(jsonData.count) - jsonData.count
         
         

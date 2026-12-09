@@ -18,7 +18,7 @@ public extension GLTF {
             return nil
         }
         
-        guard accessors.count > index else {
+        guard accessors.indices.contains(index) else {
             return nil
         }
         
@@ -35,7 +35,7 @@ public extension GLTF {
             return nil
         }
         
-        guard materials.count > index else {
+        guard materials.indices.contains(index) else {
             return nil
         }
         
@@ -52,7 +52,7 @@ public extension GLTF {
             return nil
         }
         
-        guard bufferViews.count > index else {
+        guard bufferViews.indices.contains(index) else {
             return nil
         }
         
@@ -69,7 +69,7 @@ public extension GLTF {
             return nil
         }
         
-        guard buffers.count > index else {
+        guard buffers.indices.contains(index) else {
             return nil
         }
         
@@ -86,7 +86,7 @@ public extension GLTF {
             return nil
         }
         
-        guard textures.count > index else {
+        guard textures.indices.contains(index) else {
             return nil
         }
         
@@ -103,7 +103,7 @@ public extension GLTF {
             return nil
         }
         
-        guard images.count > index else {
+        guard images.indices.contains(index) else {
             return nil
         }
         
@@ -120,7 +120,7 @@ public extension GLTF {
             return nil
         }
         
-        guard scenes.count > index else {
+        guard scenes.indices.contains(index) else {
             return nil
         }
         
@@ -137,7 +137,7 @@ public extension GLTF {
             return nil
         }
         
-        guard nodes.count > index else {
+        guard nodes.indices.contains(index) else {
             return nil
         }
         
@@ -148,6 +148,7 @@ public extension GLTF {
 
 
 public extension GLTFAccessor {
+    /// Packed element stride, or zero when an extension-defined layout is unknown.
     var stride: Int {
         let componentSize: Int
         switch componentType {
@@ -157,6 +158,7 @@ public extension GLTFAccessor {
         case .unsignedShort: componentSize = 2
         case .unsignedInt: componentSize = 4
         case .float: componentSize = 4
+        case .custom: return 0
         }
         
         let numComponents: Int
@@ -165,9 +167,10 @@ public extension GLTFAccessor {
         case .vec2: numComponents = 2
         case .vec3: numComponents = 3
         case .vec4: numComponents = 4
-        case .mat2: numComponents = 4
-        case .mat3: numComponents = 9
-        case .mat4: numComponents = 16
+        case .mat2: return alignValue(2 * componentSize) * 2
+        case .mat3: return alignValue(3 * componentSize) * 3
+        case .mat4: return 16 * componentSize
+        case .custom: return 0
         }
         
         return numComponents * componentSize
@@ -197,14 +200,13 @@ public extension JSONValue {
         return try value.decode(as: type)
     }
     
-    mutating func encode<T: Decodable>(_ value: T, at key: String) throws {
+    mutating func encode<T: Encodable>(_ value: T, at key: String) throws {
         guard case var .object(dictionary) = self else {
-            // TODO: Throw an error - wrong type?
-            return
+            throw GLTFError.other("Expected a JSON object")
         }
         
         let encoder = JSONEncoder()
-        let data = try encoder.encode(self)
+        let data = try encoder.encode(value)
         
         let decoder = JSONDecoder()
         let jsonValue = try decoder.decode(JSONValue.self, from: data)

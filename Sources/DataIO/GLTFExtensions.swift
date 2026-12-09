@@ -20,7 +20,7 @@ public extension KHRExtension {
 public struct KHRIOR: Codable, Sendable {
     public var ior: Float?
     
-    init(ior: Float? = nil) {
+    public init(ior: Float? = nil) {
         self.ior = ior
     }
 }
@@ -32,7 +32,20 @@ public extension GLTFMaterial {
         }
         
         mutating set {
-            try? extensions?.encode(newValue, at: KHRExtension.ior)
+            var dictionary: [String: JSONValue] = [:]
+            if case .object(let existing) = extensions {
+                dictionary = existing
+            }
+            if let newValue {
+                var value: [String: JSONValue] = [:]
+                if let ior = newValue.ior {
+                    value["ior"] = .number(Double(ior))
+                }
+                dictionary[KHRExtension.ior] = .object(value)
+            } else {
+                dictionary.removeValue(forKey: KHRExtension.ior)
+            }
+            extensions = dictionary.isEmpty ? nil : .object(dictionary)
         }
     }
 }
